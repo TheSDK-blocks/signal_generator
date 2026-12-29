@@ -215,14 +215,26 @@ class signal_generator(thesdk):
             # Generating Pseudorandom Binary Sequence (PRBS7)
             start = 0b1010101
             a = start
-            prbs_seq = []
-            while True:
+            samps = (self.nsamp + self.extra_sampl)
+            if (samps > 889) or (samps < 7):
+                self.print_log(type='W', msg='Amount of samples should be between 7 and 889 for PRBS7!')
+                self.print_log(type='W', msg='Modifying the amount of samples!')
+                samps = max(min((self.nsamp + self.extra_sampl),889),7)
+            if (samps % 7):
+                self.print_log(type='W', msg='Amount of samples should be divisible by 7 for PRBS7!')
+                self.print_log(type='W', msg='Modifying the amount of samples!')
+            samps += (samps%7)
+            prbs_seq = np.zeros(samps)
+            i = 0
+            while i+7 < samps:
                 b = (((a >> 6) ^ (a >> 5)) & 1)
                 a = ((a << 1) | b) & 0x7f
                 bits = [(a >> j) & 1 for j in range(6,-1,-1)]
-                prbs_seq.extend(bits)
+                prbs_seq[i:i+7]=bits
                 if start == a:
                     break
+                else:
+                    i+=7
             # Jitter
             if self.jitter_sd:
                 self.print_log(type='I', msg='Applying jitter with SD of %.3g to the output signal!' % self.jitter_sd)
